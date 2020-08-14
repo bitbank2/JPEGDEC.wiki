@@ -36,11 +36,10 @@ You can call this any time to close the file handle associated with your image. 
 <br>
 **decode(x, y, options)**<br>
 This method decodes the current image and returns 1 if it succeeds. The x,y offset allows you to specify where on the target display the image is drawn (upper left corner). The following options can be used (can be combined):<br>
-JPEG_SCALE_HALF - decode the image at 1/2 size
-JPEG_SCALE_QUARTER - decode the image at 1/4 size
-JPEG_SCALE_EIGHTH - decode the image at 1/8 size
-JPEG_EXIF_THUMBNAIL - decode the thumbnail, not the main image
-
+JPEG_SCALE_HALF - decode the image at 1/2 size<br>
+JPEG_SCALE_QUARTER - decode the image at 1/4 size<br>
+JPEG_SCALE_EIGHTH - decode the image at 1/8 size<br>
+JPEG_EXIF_THUMBNAIL - decode the thumbnail, not the main image<br>
 <br>
 **getWidth()**<br>
 Returns the image width in pixels. This can be called any time after a successful open().<br>
@@ -49,7 +48,7 @@ Returns the image width in pixels. This can be called any time after a successfu
 Returns the height in pixels.<br>
 <br>
 **hasThumb()**<br>
-This method returns true/1 if the image contains an Exif thumbnail.
+This method returns true/1 if the image contains an Exif thumbnail.<br>
 <br>
 **getThumbWidth()**<br>
 Returns the thumbnail width in pixels (if present).<br>
@@ -73,7 +72,7 @@ typedef void (JPEG_DRAW_CALLBACK)(JPEGDRAW *pDraw);
 The JPEGDRAW structure is defined like this:<br>
 
 ```C
-typedef struct gif_draw_tag
+typedef struct jpeg_draw_tag
 {
   int x, y; // corner offset of this block of pixels
   int iWidth, iHeight; // size of this pixel block
