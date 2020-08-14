@@ -13,79 +13,89 @@ class JPEGDEC {
     int decode(int x_offset, int y_offset, int option_bits);
     int getWidth();
     int getHeight();
+    int getBpp();
+    int getSubSample();
     int hasThumb();
     int getThumbWidth();
     int getThumbHeight();
     int getLastError();
+    void setMaxOutputSize(int iMCUs);
 
   private:
     JPEGIMAGE _jpeg;
 };
 ```
 
-The class is basically a C++ wrapper of C code which does all of the actual work. The GIFIMAGE structure is kept private, but is passed as a pointer to the 'worker' functions. This makes it easy to lift out the C code if you want to use it in a pure C project. Here are details of each method:<br>
+The class is basically a C++ wrapper of C code which does all of the actual work. The JPEGIMAGE structure is kept private, but is passed as a pointer to the 'worker' functions. This makes it easy to lift out the C code if you want to use it in a pure C project. Here are details of each method:<br>
 <br>
 **open()**<br>
-There are two versions of the open method - one for GIF images in memory and another for images coming from a file. Both return 1 for success, 0 for failure. The success or failure depends not just on the file successfully opening, but also on the GIF image file being parsed a little to gather the canvas size. Once this function returns successfully, you can use `getCanvasWidth()` and `getCanvasHeight()`.<br>
+There are three versions of the open method - two for images in memory (RAM or FLASH) and another for images coming from a file. Both return 1 for success, 0 for failure. The success or failure depends not just on the file successfully opening, but also on the JPEG image file being parsed a little to gather the size and other header info. Once this function returns successfully, you can use `getWidth()` and `getHeight()`.<br>
 <br>
 **close()**<br>
-You can call this any time to close the file handle associated with your GIF image. For GIF files coming from memory, this has no effect.<br>
+You can call this any time to close the file handle associated with your image. For files coming from memory, this has no effect.<br>
 <br>
-**reset()**<br>
-Use this function to reset a GIF animation to the first frame in the sequence. Each frame is displayed by calling playFrame(). It returns false when it has played the last frame in the sequence. If you want to start from the first frame again without closing and re-opening the file, call reset().<br>
+**decode(x, y, options)**<br>
+This method decodes the current image and returns 1 if it succeeds. The x,y offset allows you to specify where on the target display the image is drawn (upper left corner). The following options can be used (can be combined):<br>
+JPEG_SCALE_HALF - decode the image at 1/2 size
+JPEG_SCALE_QUARTER - decode the image at 1/4 size
+JPEG_SCALE_EIGHTH - decode the image at 1/8 size
+JPEG_EXIF_THUMBNAIL - decode the thumbnail, not the main image
+
 <br>
-**begin()**<br>
-Call this before using the AnimatedGIF class methods. It clears the internal variables and allows you to choose whether to provide little-endian or big-endian RGB565 colors in the palette.<br>
+**getWidth()**<br>
+Returns the image width in pixels. This can be called any time after a successful open().<br>
 <br>
-**playFrame()**<br>
-This method decodes the current frame, updates the internal file pointer to the start of the next frame and return 1 if there are additional frames to decode or 0 if the last frame has just been decoded. You can optionally have the AnimatedGIF code manage the timing of the frames by setting bSync to true. For example, if the GIF file frameDelay is set to 100ms (10 FPS) and it takes 20ms to decode+display the frame, bSync set to true will wait for the other 80ms to pass. If you want to draw frames as fast as possible or manage the timing in your code, set bSync to false. The delayMilliseconds parameter (optional - set to NULL to ignore) will return the number of milliseconds the frame is to be displayed. Each frame can have a unique delay value.<br>
-It's important to understand the each frame in a GIF animation only has to contain the changed pixels. In other words, if you want to jump forwards or backwards by N frames, you would have to re-decode the entire sequence from the start. This is why I don't offer a method to let you navigate the frames except in a forward direction, one at a time.<br>
+**getWidth()**<br>
+Returns the height in pixels.<br>
 <br>
-**getCanvasWidth()**<br>
-Returns the canvas width in pixels. This can be called any time after a successful open(). The canvas size determines the overall image size of an animated GIF, while each successive frame **can be any size** and only needs to be big enough to update the changed pixels for that frame.<br>
+**hasThumb()**<br>
+This method returns true/1 if the image contains an Exif thumbnail.
 <br>
-**getCanvasWidth()**<br>
-Returns the canvas height in pixels.<br>
+**getThumbWidth()**<br>
+Returns the thumbnail width in pixels (if present).<br>
+<br>
+**getThumbHeight()**<br>
+Returns the thumbnail height in pixels (if present).<br>
+<br>
+**getLastError()**<br>
+Returns the last error or JPEG_SUCCESS of none.<br>
+<br>
+**setMaxOutputSize(int iMaxMCUs)**<br>
+JPEGDEC will try to draw as many pixels as possible in each callback of the draw function. An internal buffer holds up to 2048 pixels per call. If you would like fewer pixels draw per call, you can set this value to the maximum number of MCUs (minimum coded units) that will be passed in each draw call. For example, by default when decoding a 4:2:0 subsampled image, each MCU is 16x16 pixels, so each draw call will have up to 8 MCUs arranged as 128x16 pixel blocks<br>
 <br>
 ## The Callback Functions
-There are 5 callback functions defined by AnimatedGIF. If you're displaying a GIF from memory, then you only need to provide a single function - GIF_DRAW_CALLBACK because the memory 'file' functions are provided for you inside the AnimatedGIF library code. The example sketches contain code which implements this sufficiently to display most GIFs properly on any LCD. Let's see what's involved in implementing it. Here's the function prototype:<br>
+There are 5 callback functions defined by JPEGDEC. If you're displaying an image from memory, then you only need to provide a single function - JPEG_DRAW_CALLBACK because the memory 'file' functions are provided for you inside the library code. The example sketches contain code which implements this sufficiently to display most JPEGs properly on any LCD. Let's see what's involved in implementing it. Here's the function prototype:<br>
 
 ```C
-typedef void (GIF_DRAW_CALLBACK)(GIFDRAW *pDraw);
+typedef void (JPEG_DRAW_CALLBACK)(JPEGDRAW *pDraw);
 ```
 
-The GIFDRAW structure is defined like this:<br>
+The JPEGDRAW structure is defined like this:<br>
 
 ```C
 typedef struct gif_draw_tag
 {
-  int iX, iY; // Corner offset of this frame on the canvas
-  int y; // current line being drawn (0 = top line of image)
-  int iWidth; // width of the current line
-  uint8_t *pPixels; // 8-bit source pixels for this line
-  uint16_t *pPalette; // little or big-endian RGB565 palette entries
-  uint8_t ucTransparent; // transparent color
-  uint8_t ucHasTransparency; // flag indicating the transparent color is in use
-  uint8_t ucDisposalMethod; // frame disposal method
-  uint8_t ucBackground; // background color
-} GIFDRAW;
+  int x, y; // corner offset of this block of pixels
+  int iWidth, iHeight; // size of this pixel block
+  uint8_t *pPixels; // RGB565 pixels
+} JPEGDRAW;
 ```
 
-Hopefully you find the comments for each member variable pretty clear. The GIFDRAW callback is tasked with drawing the current scanline on the display. It's provided with the 8-bit pixel indexes and a palette to render those pixels as RGB565 output. It also must manage drawing (actually skipping) transparent pixels. In the example sketches you may see display library functions used which you're not accustomed to (e.g. setting the write position on the LCD). This is because working one pixel at a time on SPI LCD displays would slow the output down considerably. The only way to work efficiently on those serial displays is to write as many pixels as possible in each transaction. It also helps if your MCU can use DMA to write those pixels so that it doesn't have to wait for the each write transaction to finish. The examples which use my [bb_spi_lcd](https://github.com/bitbank2/bb_spi_lcd) library make use of DMA on a few systems. The code to manage DMA transactions hasn't been abstracted by the Arduino API, so it must be written uniquely for each MCU. Since we're trying to use as little RAM as possible on the target MCU, we need to make use of the memory built into the LCD controller. For transparent pixels, this presents a problem. We either need to have the pixels from the previous frame in our memory or "jump over" those pixels on the display. This causes quite a bit of extra delay if there are a lot of small runs of transparent pixels because switching to command mode and moving the LCD write pointer gums up the works. If you want to display frames as quickly as possible, create GIF sequences without transparent pixels.<br>
+Hopefully you find the comments for each member variable pretty clear. The JPEGDRAW callback is tasked with drawing the current block of pixels on the display. It's provided with the RGB565 pixel data arranged in a width x height block. The code tries by default to send as many pixels as possible per call. The only way to work efficiently on serial displays is to write as many pixels as possible in each transaction. It also helps if your MCU can use DMA to write those pixels so that it doesn't have to wait for the each write transaction to finish. The examples which use my [bb_spi_lcd](https://github.com/bitbank2/bb_spi_lcd) library make use of DMA on a few systems. The code to manage DMA transactions hasn't been abstracted by the Arduino API, so it must be written uniquely for each MCU. Since we're trying to use as little RAM as possible on the target MCU, we need to make use of the memory built into the LCD controller.<br>
 <br>
 The other 4 callback functions need to be implemented if you're working with files. They implement the standard functions of open, close, read, and seek:<br>
 
 ```C
-typedef void * (GIF_OPEN_CALLBACK)(char *szFilename, int32_t *pFileSize);
-typedef void (GIF_CLOSE_CALLBACK)(void *pHandle);
-typedef int32_t (GIF_READ_CALLBACK)(GIFFILE *pFile, uint8_t *pBuf, int32_t iLen);
-typedef int32_t (GIF_SEEK_CALLBACK)(GIFFILE *pFile, int32_t iPosition);
+typedef void * (JPEG_OPEN_CALLBACK)(char *szFilename, int32_t *pFileSize);
+typedef void (JPEG_CLOSE_CALLBACK)(void *pHandle);
+typedef int32_t (JPEG_READ_CALLBACK)(JPEGFILE *pFile, uint8_t *pBuf, int32_t iLen);
+typedef int32_t (JPEG_SEEK_CALLBACK)(JPEGFILE *pFile, int32_t iPosition);
 ```
 
-The challenge with the file system callbacks is that file access on Arduino is usually not associated with a simple file handle, but with a C++ class. In order to manage this in a generic way that will work for all possible systems, the AnimatedGIF class holds onto a `void *` pointer which you would like use to hold a class pointer. Let's look at the GIF_CLOSE_CALLBACK function I wrote for the Arduino SD library to understand how this is done:<br>
+The challenge with the file system callbacks is that file access on Arduino is usually not associated with a simple file handle, but with a C++ class. In order to manage this in a generic way that will work for all possible systems, the JPEGDEC class holds onto a `void *` pointer which you would like use to hold a class pointer. Let's look at the JPEG_CLOSE_CALLBACK function I wrote for the Arduino SD library to understand how this is done:<br>
 
 ```C
-void GIFCloseFile(void *pHandle)
+void JPEGCloseFile(void *pHandle)
 {
   File *f = static_cast<File *>(pHandle);
   if (f != NULL)
