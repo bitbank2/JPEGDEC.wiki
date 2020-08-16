@@ -61,7 +61,7 @@ Returns the thumbnail height in pixels (if present).<br>
 Returns the last error or JPEG_SUCCESS of none.<br>
 <br>
 **setPixelType(int iPixelType)**<br>
-Can be one of LITTLE_ENDIAN_PIXELS (the default) or BIG_ENDIAN_PIXELS. This **MUST** be called after open() or it will be reset to the default.<br>
+Can be one of RGB565_LITTLE_ENDIAN (the default), RGB565_BIG_ENDIAN, or EIGHT_BIT_GRAYSCALE. This **MUST** be called after open() or it will be reset to the default. If you choose the 8-bit grayscale option, all images will return grayscale pixels (color and grayscale).<br>
 <br>
 **setMaxOutputSize(int iMaxMCUs)**<br>
 JPEGDEC will try to draw as many pixels as possible in each callback of the draw function. An internal buffer holds up to 2048 pixels per call. If you would like fewer pixels draw per call, you can set this value to the maximum number of MCUs (minimum coded units) that will be passed in each draw call. For example, by default when decoding a 4:2:0 subsampled image, each MCU is 16x16 pixels, so each draw call will have up to 8 MCUs arranged as 128x16 pixel blocks<br>
