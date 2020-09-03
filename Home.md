@@ -11,6 +11,7 @@ class JPEGDEC {
     int open(char *szFilename, JPEG_OPEN_CALLBACK *pfnOpen, JPEG_CLOSE_CALLBACK *pfnClose, JPEG_READ_CALLBACK *pfnRead, JPEG_SEEK_CALLBACK *pfnSeek, JPEG_DRAW_CALLBACK *pfnDraw);
     void close();
     int decode(int x_offset, int y_offset, int option_bits);
+    int decodeDither(uint8_t *pDither, int iOptions);
     int getWidth();
     int getHeight();
     int getBpp();
@@ -42,6 +43,9 @@ JPEG_SCALE_QUARTER - decode the image at 1/4 size<br>
 JPEG_SCALE_EIGHTH - decode the image at 1/8 size<br>
 JPEG_EXIF_THUMBNAIL - decode the thumbnail, not the main image<br>
 <br>
+**decodeDither(uint8_t *pDither, int iOptions)**<br>
+This method decodes the current image and returns 1 if it succeeds. The output type must be set to one of the 3 dithered options. Since this requires more memory than is available in the default JPEGIMAGE structure, you must provide your own RAM pointer which must hold at least width x 16 bytes. For example, if your image is 640x480 and you're decoding it at half-size, you must provide a buffer that is 320x16 = 5120 bytes.<br>
+<br>
 **getWidth()**<br>
 Returns the image width in pixels. This can be called any time after a successful open().<br>
 <br>
@@ -61,7 +65,7 @@ Returns the thumbnail height in pixels (if present).<br>
 Returns the last error or JPEG_SUCCESS of none.<br>
 <br>
 **setPixelType(int iPixelType)**<br>
-Can be one of RGB565_LITTLE_ENDIAN (the default), RGB565_BIG_ENDIAN, or EIGHT_BIT_GRAYSCALE. This **MUST** be called after open() or it will be reset to the default. If you choose the 8-bit grayscale option, all images will return grayscale pixels (color and grayscale).<br>
+Can be one of RGB565_LITTLE_ENDIAN (the default), RGB565_BIG_ENDIAN, EIGHT_BIT_GRAYSCALE, FOUR_BIT_DITHERED, TWO_BIT_DITHERED, or ONE_BIT_DITHERED. This **MUST** be called after open() or it will be reset to the default. If you choose the 8-bit grayscale option, all images will return grayscale pixels (color and grayscale). The dither options require the use of the decodeDither() method instead of the decode() method<br>
 <br>
 **setMaxOutputSize(int iMaxMCUs)**<br>
 JPEGDEC will try to draw as many pixels as possible in each callback of the draw function. An internal buffer holds up to 2048 pixels per call. If you would like fewer pixels draw per call, you can set this value to the maximum number of MCUs (minimum coded units) that will be passed in each draw call. For example, by default when decoding a 4:2:0 subsampled image, each MCU is 16x16 pixels, so each draw call will have up to 8 MCUs arranged as 128x16 pixel blocks<br>
