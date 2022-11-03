@@ -84,7 +84,9 @@ typedef struct jpeg_draw_tag
 {
   int x, y; // corner offset of this block of pixels
   int iWidth, iHeight; // size of this pixel block
-  uint8_t *pPixels; // RGB565 pixels
+  int iBpp; // bit depth of the pixels (8 or 16)
+  uint16_t *pPixels; // RGB565 pixels
+  void *pUser;
 } JPEGDRAW;
 ```
 
