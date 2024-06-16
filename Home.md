@@ -22,6 +22,8 @@ class JPEGDEC {
     int getLastError();
     void setPixelType(int iPixelType); // defaults to RGB565 little-endian
     void setMaxOutputSize(int iMCUs);
+    void setCropArea(int x, int y, int w, int h); 
+    void getCropArea(int *x, int *y, int *w, int *h);
 
   private:
     JPEGIMAGE _jpeg;
@@ -70,6 +72,11 @@ Can be one of RGB565_LITTLE_ENDIAN (the default), RGB565_BIG_ENDIAN, EIGHT_BIT_G
 **setMaxOutputSize(int iMaxMCUs)**<br>
 JPEGDEC will try to draw as many pixels as possible in each callback of the draw function. An internal buffer holds up to 2048 pixels per call. If you would like fewer pixels draw per call, you can set this value to the maximum number of MCUs (minimum coded units) that will be passed in each draw call. For example, by default when decoding a 4:2:0 subsampled image, each MCU is 16x16 pixels, so each draw call will have up to 8 MCUs arranged as 128x16 pixel blocks<br>
 <br>
+**setCropArea(int x, int y, int w, int h)**<br>
+This method allows you to tell JPEGDEC to only decode a smaller portion of the image (along MCU boundaries). The output sent to the JPEGDraw callback will only contain the pixels you've specified in the crop area. The decoding will go proportionally faster because the undesired pixels do not need to be processed.<br>
+<br>
+**getCropArea(int *x, int *y, int *w, int *h)**<br>
+This method returns the adjusted crop area. The crop area must be along MCU boundaries, so an area requested with setCropArea() may be adjusted to fit on MCU boundaries. The rectangle will be enlarged if partial MCUs are specified.<br>
 ## The Callback Functions
 There are 5 callback functions defined by JPEGDEC. If you're displaying an image from memory, then you only need to provide a single function - JPEG_DRAW_CALLBACK because the memory 'file' functions are provided for you inside the library code. The example sketches contain code which implements this sufficiently to display most JPEGs properly on any LCD. Let's see what's involved in implementing it. Here's the function prototype:<br>
 
