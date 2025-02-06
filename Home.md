@@ -46,7 +46,7 @@ JPEG_SCALE_EIGHTH - decode the image at 1/8 size<br>
 JPEG_EXIF_THUMBNAIL - decode the thumbnail, not the main image<br>
 <br>
 **decodeDither(uint8_t *pDither, int iOptions)**<br>
-This method decodes the current image and returns 1 if it succeeds. The output type must be set to one of the 3 dithered options. Since this requires more memory than is available in the default JPEGIMAGE structure, you must provide your own RAM pointer which must hold at least width x 16 bytes. For example, if your image is 640x480 and you're decoding it at half-size, you must provide a buffer that is 320x16 = 5120 bytes.<br>
+This method decodes the current image and returns 1 if it succeeds. The output type must be set to one of the 3 dithered options. Since this requires more memory than is available in the default JPEGIMAGE structure, you must provide your own RAM pointer which must hold at least width x 16 bytes. The width must be rounded up to a multiple of 16 (the largest MCU width). For example, if your image is 640x480 and you're decoding it at half-size, you must provide a buffer that is 320x16 = 5120 bytes.<br>
 <br>
 **getWidth()**<br>
 Returns the image width in pixels. This can be called any time after a successful open().<br>
